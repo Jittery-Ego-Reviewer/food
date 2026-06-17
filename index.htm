@@ -36,7 +36,7 @@
         
     </div>
 
-    <!-- Transparent Canvas for Drawing Circles -->
+    <!-- Transparent Canvas for Drawing Circles/Strokes -->
     <canvas id="draw-canvas" class="absolute top-0 left-0 w-full h-full z-10 hidden touch-none"></canvas>
     
     <!-- Drag Tool (Wand/Chef) -->
@@ -60,11 +60,9 @@
         const ctx = canvas.getContext('2d');
 
         // State Tracking
-        let totalAngle = 0;
-        let lastAngle = null;
+        let strokeCount = 0;
         let isDrawing = false;
-        let centerX = window.innerWidth / 2;
-        let centerY = window.innerHeight / 2;
+        let hasMoved = false; // Ensures a tap doesn't count as a full stroke
         let gameState = 'start'; // States: start, draw, result
         let hue = 0; // Dynamic hue for rainbow trail
 
@@ -72,8 +70,6 @@
         function resizeCanvas() {
             canvas.width = window.innerWidth;
             canvas.height = window.innerHeight;
-            centerX = window.innerWidth / 2;
-            centerY = window.innerHeight / 2;
         }
         window.addEventListener('resize', resizeCanvas);
         resizeCanvas();
@@ -81,9 +77,9 @@
         // 1. Setup / Home State
         function initHome() {
             gameState = 'start';
-            totalAngle = 0;
-            lastAngle = null;
+            strokeCount = 0;
             isDrawing = false;
+            hasMoved = false;
             hue = 0;
             
             canvas.classList.add('hidden');
@@ -100,7 +96,7 @@
         // 2. Start Drawing State
         startIconEl.addEventListener('click', () => {
             gameState = 'draw';
-            // Bowl/Plate remains visible now! (We do NOT hide startIconEl here)
+            // Bowl/Plate remains visible now!
             
             canvas.classList.remove('hidden');
             toolIcon.classList.remove('hidden');
@@ -117,6 +113,7 @@
         function startDraw(e) {
             if (gameState !== 'draw') return;
             isDrawing = true;
+            hasMoved = false;
             updateToolPos(e);
             
             ctx.beginPath();
@@ -128,12 +125,11 @@
             // Rainbow setup
             hue = Math.floor(Math.random() * 360);
             ctx.strokeStyle = `hsl(${hue}, 100%, 50%)`;
-            
-            calculateRotation(e.clientX, e.clientY, true);
         }
 
         function moveDraw(e) {
             if (!isDrawing || gameState !== 'draw') return;
+            hasMoved = true;
             updateToolPos(e);
             
             ctx.lineTo(e.clientX, e.clientY);
@@ -146,47 +142,27 @@
             // Start a new path segment to apply the updated color smoothly
             ctx.beginPath();
             ctx.moveTo(e.clientX, e.clientY);
-            
-            calculateRotation(e.clientX, e.clientY, false);
         }
 
         // Stop drawing action
         function stopDraw() {
+            if (isDrawing && gameState === 'draw') {
+                if (hasMoved) {
+                    strokeCount++;
+                    if (strokeCount >= 3) {
+                        // Small delay so the user can briefly see their final stroke
+                        setTimeout(triggerResult, 250);
+                    }
+                }
+            }
             isDrawing = false;
-            lastAngle = null;
+            hasMoved = false;
         }
 
         // Update tracking tool coordinates
         function updateToolPos(e) {
             toolIcon.style.left = e.clientX + 'px';
             toolIcon.style.top = e.clientY + 'px';
-        }
-
-        // Detect circular motion tracking radians around screen center
-        function calculateRotation(x, y, isStart) {
-            let dx = x - centerX;
-            let dy = y - centerY;
-            let dist = Math.sqrt(dx*dx + dy*dy);
-            
-            // Avoid extreme angle jumps by enforcing a minimum distance from dead center
-            if (dist > 40) {
-                let angle = Math.atan2(dy, dx);
-                if (!isStart && lastAngle !== null) {
-                    let delta = angle - lastAngle;
-                    
-                    // Normalize delta to seamlessly wrap around the 180/-180 degree threshold
-                    if (delta > Math.PI) delta -= 2 * Math.PI;
-                    if (delta < -Math.PI) delta += 2 * Math.PI;
-                    
-                    totalAngle += delta;
-                    
-                    // 3 full circles = 3 * 360 degrees = 3 * 2 * PI = 6 * PI radians
-                    if (Math.abs(totalAngle) >= 6 * Math.PI) {
-                        triggerResult();
-                    }
-                }
-                lastAngle = angle;
-            }
         }
 
         // 4. Result State
