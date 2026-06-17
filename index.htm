@@ -150,11 +150,13 @@
             calculateRotation(e.clientX, e.clientY, false);
         }
 
+        // Stop drawing action
         function stopDraw() {
             isDrawing = false;
             lastAngle = null;
         }
 
+        // Update tracking tool coordinates
         function updateToolPos(e) {
             toolIcon.style.left = e.clientX + 'px';
             toolIcon.style.top = e.clientY + 'px';
@@ -197,8 +199,23 @@
             // 6% chance nothing appears
             if (Math.random() > 0.06) {
                 const randomFood = foods[Math.floor(Math.random() * foods.length)];
-                // Fixed relative image path targeting 'food/' directory relative to this index.html
-                resultImg.src = `food/${randomFood}.jpg`; 
+                const extensions = ['.jpg', '.jfif'];
+                let extIndex = 0;
+
+                // Setup the dynamic fallback logic
+                resultImg.onerror = () => {
+                    extIndex++;
+                    if (extIndex < extensions.length) {
+                        // Try next extension (e.g., .jfif if .jpg failed)
+                        resultImg.src = `food/${randomFood}${extensions[extIndex]}`;
+                    } else {
+                        // Prevent infinite loop if all listed extensions fail
+                        resultImg.onerror = null;
+                    }
+                };
+
+                // Trigger initial load attempt with first extension (.jpg)
+                resultImg.src = `food/${randomFood}${extensions[extIndex]}`; 
                 resultImg.classList.remove('hidden');
             }
         }
