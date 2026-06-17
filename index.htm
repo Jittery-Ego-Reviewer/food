@@ -34,6 +34,10 @@
         <!-- Resulting Food Picture -->
         <img id="result-img" class="max-w-[90vw] max-h-[90vh] w-full h-full object-contain hidden drop-shadow-2xl rounded-3xl" alt="">
         
+        <!-- Resulting Non-food Emoji -->
+        <div id="result-emoji" class="text-[35vh] select-none hidden drop-shadow-2xl hover:scale-110 transition-transform">
+        </div>
+
     </div>
 
     <!-- Transparent Canvas for Drawing Circles/Strokes -->
@@ -51,9 +55,13 @@
             'siumai', 'beefballs', 'springrolls', 'shrimpdumplings', 'fishballs'
         ];
 
+        // Non-food Emojis for the 6% chance
+        const nonFoodEmojis = ['🕶️', '🧤', '👜', '🎒', '⚽', '🧸', '💣', '📷'];
+
         // DOM Elements
         const startIconEl = document.getElementById('start-icon');
         const resultImg = document.getElementById('result-img');
+        const resultEmojiEl = document.getElementById('result-emoji');
         const canvas = document.getElementById('draw-canvas');
         const toolIcon = document.getElementById('tool-icon');
         const homeBtn = document.getElementById('home-btn');
@@ -85,6 +93,7 @@
             canvas.classList.add('hidden');
             toolIcon.classList.add('hidden');
             resultImg.classList.add('hidden');
+            resultEmojiEl.classList.add('hidden');
             startIconEl.classList.remove('hidden');
             
             // 50/50 Chance for Bowl or Plate
@@ -170,10 +179,17 @@
             gameState = 'result';
             canvas.classList.add('hidden');
             toolIcon.classList.add('hidden');
-            startIconEl.classList.add('hidden'); // Hide the base bowl/plate now that the food is ready!
+            startIconEl.classList.add('hidden'); // Hide the base bowl/plate now that the result is ready!
             
-            // 6% chance nothing appears
-            if (Math.random() > 0.06) {
+            resultEmojiEl.classList.add('hidden');
+            resultImg.classList.add('hidden');
+
+            // 6% chance a non-food emoji appears
+            if (Math.random() <= 0.06) {
+                const randomEmoji = nonFoodEmojis[Math.floor(Math.random() * nonFoodEmojis.length)];
+                resultEmojiEl.textContent = randomEmoji;
+                resultEmojiEl.classList.remove('hidden');
+            } else {
                 const randomFood = foods[Math.floor(Math.random() * foods.length)];
                 const extensions = ['.jpg', '.jfif'];
                 let extIndex = 0;
